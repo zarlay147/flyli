@@ -93,17 +93,18 @@ def texts(st):
 def test_app_full_flow(monkeypatch):
     st = run_app(monkeypatch, {"IGNAV_KEY": "x"})
     t = texts(st)
-    assert "Niveau du prix : bas" in t
+    assert "Prenez : le prix est sous la normale" in t
     assert "Le moins cher" in t
     assert "580 €" in t
     assert "Prix confirmé" in t
-    assert any(n == "link_button" for n, _, _ in st.calls)
+    assert 'class="fl-btn"' in t and "royalairmaroc.com" in t     # boutons vers la compagnie
     assert any(n == "dataframe" for n, _, _ in st.calls)
     # animation de l'avion + barre de progression pendant la recherche
-    assert "flyli-plane" in t and "Décollage" in t and "Atterrissage" in t
+    assert "fl-plane" in t and "Décollage" in t and "Atterrissage" in t
     assert any(n == "progress" and k.get("text", "").startswith("Recherche des vols")
                for n, a, k in st.calls)
-    assert "@keyframes flyli-fly" in t
+    assert "@keyframes fl-fly" in t and "#7C5CDB" in t            # thème Lavande
+    assert "Le conseil" in t and "Orly → Fès" in t
 
 
 def test_app_password_blocks(monkeypatch):
