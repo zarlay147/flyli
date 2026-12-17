@@ -1,10 +1,10 @@
 """Orchestration d'une recherche : interroger les sources, combiner, classer, contrôler."""
 from __future__ import annotations
 
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass, field
 from datetime import date
-from typing import Optional, Sequence
+from typing import Callable, Optional, Sequence
 
 from . import combine
 from .dates import inbound_dates, outbound_dates
@@ -40,7 +40,9 @@ def fetch_with_fallback(sources: Sequence[PriceSource], origin: str, destination
 
 
 def run_search(req: SearchRequest, sources: Sequence[PriceSource],
-               verifier: Optional[Verifier] = None, workers: int = 3) -> SearchOutcome:
+               verifier: Optional[Verifier] = None, workers: int = 3,
+               on_progress: Optional[Callable[[int, int, str], None]] = None) -> SearchOutcome:
+    """on_progress(fait, total, étape) est appelé dans le fil principal (compatible Streamlit)."""
     jobs = []
     for origin in req.origins:
         jobs += [(origin, req.destination, d, "aller") for d in outbound_dates(req)]
@@ -50,8 +52,13 @@ def run_search(req: SearchRequest, sources: Sequence[PriceSource],
         o, dst, d, direction = job
         return job, fetch_with_fallback(sources, o, dst, d, direction, req)
 
+    results = []
     with ThreadPoolExecutor(max_workers=max(1, workers)) as ex:
-        results = list(ex.map(run, jobs))
+        futures = [ex.submit(run, j) for j in jobs]
+        for done, fut in enumerate(as_completed(futures), start=1):
+            results.append(fut.result())
+            if on_progress:
+                on_progress(done, len(jobs), "Recherche des vols")
 
     outs: dict[tuple, Leg] = {}
     ins: dict[tuple, Leg] = {}
@@ -75,6 +82,8 @@ def run_search(req: SearchRequest, sources: Sequence[PriceSource],
 
     combos = combine.build_combos(outs.values(), ins.values(), req)
     proposals = combine.pick_proposals(combos)
+    if on_progress:
+        on_progress(len(jobs), len(jobs), "Double contrôle des meilleures propositions")
     n_verif = verify_proposals(proposals, verifier, req)
     # Après contrôle, certains coûts bagages ont pu être complétés : on réécrit les explications.
     if proposals:

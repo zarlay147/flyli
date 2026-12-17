@@ -182,3 +182,12 @@ def test_bag_cost_filled_by_verifier():
 def test_no_flights():
     out = run_search(request(), [FakeSource("G", {})], None)
     assert out.proposals == [] and out.best_day.startswith("Aucun vol direct")
+
+
+def test_progress_callback():
+    calls = []
+    run_search(request(), [FakeSource("G", fake_legs())], FakeVerifier(),
+               on_progress=lambda d, t, step: calls.append((d, t, step)))
+    flights = [c for c in calls if c[2] == "Recherche des vols"]
+    assert [c[0] for c in flights] == list(range(1, 19)) and all(c[1] == 18 for c in flights)
+    assert calls[-1][2].startswith("Double contrôle")

@@ -118,10 +118,50 @@ def show_calendar(outcome) -> None:
     st.caption("★ = la combinaison la moins chère.")
 
 
+# ---------- Habillage ----------
+
+STYLE = """
+<style>
+.flyli-hero {text-align:center; padding:0.4rem 0 0.2rem;}
+.flyli-hero h1 {font-size:2.2rem; margin:0; letter-spacing:0.02em;}
+.flyli-hero p {color:#6b7280; margin:0.2rem 0 0;}
+.flyli-sky {position:relative; height:120px; overflow:hidden; border-radius:16px;
+  background:linear-gradient(180deg,#bfe3ff 0%,#eaf6ff 100%); margin:0.6rem 0;}
+.flyli-plane {position:absolute; top:38px; left:-60px; font-size:42px;
+  animation:flyli-fly 3.2s linear infinite;}
+.flyli-cloud {position:absolute; font-size:30px; opacity:0.85; animation:flyli-drift 9s linear infinite;}
+.flyli-c1 {top:10px; left:70%;} .flyli-c2 {top:68px; left:25%; animation-duration:12s;}
+.flyli-c3 {top:20px; left:5%; animation-duration:15s;}
+.flyli-msg {text-align:center; color:#1f2937; font-weight:600; margin-top:0.2rem;}
+@keyframes flyli-fly {
+  0% {left:-60px; transform:translateY(0) rotate(45deg);}
+  25% {transform:translateY(-10px) rotate(41deg);}
+  50% {transform:translateY(4px) rotate(47deg);}
+  75% {transform:translateY(-6px) rotate(43deg);}
+  100% {left:105%; transform:translateY(0) rotate(45deg);}
+}
+@keyframes flyli-drift {0% {transform:translateX(0);} 100% {transform:translateX(-120vw);}}
+</style>
+"""
+
+
+def plane_html(message: str) -> str:
+    return (
+        '<div class="flyli-sky">'
+        '<span class="flyli-cloud flyli-c1">☁️</span>'
+        '<span class="flyli-cloud flyli-c2">☁️</span>'
+        '<span class="flyli-cloud flyli-c3">☁️</span>'
+        '<span class="flyli-plane">✈️</span>'
+        '</div>'
+        f'<div class="flyli-msg">{message}</div>'
+    )
+
+
 # ---------- Page ----------
 
-st.title("✈️ Flyli")
-st.caption("Vols directs, meilleur rapport qualité-prix.")
+st.markdown(STYLE, unsafe_allow_html=True)
+st.markdown('<div class="flyli-hero"><h1>✈️ Flyli</h1>'
+            '<p>Vols directs, au meilleur rapport qualité-prix.</p></div>', unsafe_allow_html=True)
 
 if access_ok():
     with st.form("search"):
@@ -152,8 +192,18 @@ if access_ok():
 
     if submitted:
         sources, verifier = build_sources()
-        with st.spinner("Recherche des vols en cours… (jusqu'à 2 minutes)"):
-            outcome = run_search(req, sources, verifier)
+        anim = st.empty()
+        bar = st.progress(0.0)
+        anim.markdown(plane_html("Décollage… on cherche les meilleurs vols"), unsafe_allow_html=True)
+
+        def progress(done: int, total: int, step: str) -> None:
+            bar.progress(min(done / max(total, 1), 1.0), text=f"{step} : {done} dates sur {total}")
+            if step.startswith("Double"):
+                anim.markdown(plane_html("Atterrissage… double contrôle des prix"), unsafe_allow_html=True)
+
+        outcome = run_search(req, sources, verifier, on_progress=progress)
+        anim.empty()
+        bar.empty()
         st.session_state["outcome"] = outcome
 
     outcome = st.session_state.get("outcome")

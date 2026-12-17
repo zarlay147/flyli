@@ -33,6 +33,8 @@ class FakeSt(types.ModuleType):
                 return self.inputs[label]
             if name in ("form", "spinner", "expander", "container"):
                 return self._ctx()
+            if name in ("empty", "progress"):
+                return self          # placeholder : ses méthodes sont aussi enregistrées
             if name == "columns":
                 n = a[0] if isinstance(a[0], int) else len(a[0])
                 return [self for _ in range(n)]
@@ -97,6 +99,11 @@ def test_app_full_flow(monkeypatch):
     assert "Prix confirmé" in t
     assert any(n == "link_button" for n, _, _ in st.calls)
     assert any(n == "dataframe" for n, _, _ in st.calls)
+    # animation de l'avion + barre de progression pendant la recherche
+    assert "flyli-plane" in t and "Décollage" in t and "Atterrissage" in t
+    assert any(n == "progress" and k.get("text", "").startswith("Recherche des vols")
+               for n, a, k in st.calls)
+    assert "@keyframes flyli-fly" in t
 
 
 def test_app_password_blocks(monkeypatch):
