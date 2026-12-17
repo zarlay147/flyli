@@ -35,7 +35,8 @@ html, body, [class*="st-"], .stMarkdown, button, input, textarea, select {{
   font-family: 'Plus Jakarta Sans', system-ui, sans-serif !important;
 }}
 .stApp {{ background: {BG}; }}
-.block-container {{ padding-top: 1.2rem; max-width: 560px; }}
+.block-container, [data-testid="stMainBlockContainer"] {{ padding-top: 4.5rem !important; max-width: 560px; }}
+header[data-testid="stHeader"] {{ background: transparent; }}
 .fl-head {{ display:flex; align-items:center; gap:10px; margin:4px 0 8px; }}
 .fl-logo {{ width:36px; height:36px; border-radius:12px; background:{ACCENT}; display:flex; align-items:center; justify-content:center; }}
 .fl-name {{ font-size:26px; font-weight:800; letter-spacing:-0.02em; color:{TEXT}; }}
